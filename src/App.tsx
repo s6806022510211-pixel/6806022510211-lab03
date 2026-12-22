@@ -25,47 +25,72 @@
 import { useState } from "react";
 import type { Equipment } from "./types";
 import { loadItems, saveItems } from "./data/store";
-import { listAvailable, borrowItem, returnItem, removeItem } from "./domain/borrowRules";
+import { listAvailable, borrowItem, returnItem, removeItem, addItem } from "./domain/borrowRules";
 import { EquipmentList } from "./components/EquipmentList";
+import { AddForm } from "./components/AddForm";
 
 // ผู้ยืมของแอปนี้ ลบ // ข้างหน้าเมื่อเริ่ม CP2
 const USER_ID = "ก้อง";
 
 
+  export default function App() {
+    const [items, setItems] = useState<Equipment[]>(loadItems);
+    const [message, setMessage] = useState("");
+    const freeCount = listAvailable(items).length;
 
+    function handleBorrow(id: number) {
+      try {
+        const next = borrowItem(items, id, USER_ID);
+        setItems(next);
+        saveItems(next);
+        setMessage("");
+      } catch (err) {
+        setMessage(err instanceof Error ? err.message : "ผิดพลาด");
+      }
+    }
 
-
-export default function App() {
-  const [items, setItems] = useState<Equipment[]>(loadItems);
-  const freeCount = listAvailable(items).length;
-  function handleBorrow(id: number) {
-    const next = borrowItem(items, id, USER_ID);
-    setItems(next);
-    saveItems(next);
+    function handleReturn(id: number) {
+      try {
+        const next = returnItem(items, id);
+        setItems(next);
+        saveItems(next);
+        setMessage("");
+      } catch (err) {
+        setMessage(err instanceof Error ? err.message : "ผิดพลาด");
+      }
+    }
+    function handleRemove(id: number) {
+      const next = removeItem(items, id);
+      setItems(next);
+      saveItems(next);
+      setMessage("");
+    }
+     function handleAdd(name: string): boolean {
+    try {
+      const next = addItem(items, name);
+      setItems(next);
+      saveItems(next);
+      setMessage("");
+      return true;
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "ผิดพลาด");
+      return true;
+    }
   }
 
-  function handleReturn(id: number) {
-    const next = returnItem(items, id);
-    setItems(next);
-    saveItems(next);
+    return (
+      <main>
+        <h1>ระบบยืม-คืนอุปกรณ์</h1>
+        <AddForm onAdd={handleAdd} />
+        {message && <p role="alert">{message}</p>}
+        <p>มีอุปกรณ์ {items.length} รายการ · ว่าง {freeCount}</p>
+        <EquipmentList
+          items={items}
+          onBorrow={handleBorrow}
+          onReturn={handleReturn}
+          onRemove={handleRemove}
+        />
+      </main>
+    );
   }
-  function handleRemove(id: number) {
-    const next = removeItem(items, id);
-    setItems(next);
-    saveItems(next);
-  }
-
-  return (
-    <main>
-      <h1>ระบบยืม-คืนอุปกรณ์</h1>
-      <p>มีอุปกรณ์ {items.length} รายการ · ว่าง {freeCount}</p>
-      <EquipmentList
-        items={items}
-        onBorrow={handleBorrow}
-        onReturn={handleReturn}
-        onRemove={handleRemove}
-      />
-    </main>
-  );
-}
 
